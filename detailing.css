@@ -149,3 +149,8 @@ main { overflow: clip; }
   .porsche-story:not(:has(.is-enhanced)) .porsche-scroll-cue { display: none; }
   .porsche-story:not(:has(.is-enhanced)) .porsche-stage { min-height: 640px; }
 }
+
+.vehicle-prices { border-collapse: collapse; width: 100%; margin: 0 0 24px; text-align: right; }
+.vehicle-prices caption { text-align: left; font-weight: 700; margin-bottom: 10px; }
+.vehicle-prices th, .vehicle-prices td { padding: 10px 6px; border-bottom: 1px solid #162b3533; }
+.vehicle-prices th:first-child { text-align: left; }

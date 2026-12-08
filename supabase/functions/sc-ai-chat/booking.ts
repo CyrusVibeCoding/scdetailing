@@ -1,8 +1,14 @@
-export const packages: Record<string, {price:number; label:string}> = {
-  'Exterior detail': {price:35,label:'exterior detail'},
-  'Interior detail': {price:40,label:'interior detail'},
-  'Full detail': {price:55,label:'interior and exterior combo'},
-  'Premium detail': {price:75,label:'premium detail'}
+export const packages: Record<string, {label:string}> = {
+  'Exterior detail': {label:'exterior detail'},
+  'Interior detail': {label:'interior detail'},
+  'Full detail': {label:'interior and exterior combo'},
+  'Premium detail': {label:'premium detail'}
+};
+export const vehiclePrices: Record<string, Record<string, number>> = {
+  'Sedan / coupe': {'Exterior detail': 55, 'Interior detail': 85, 'Full detail': 130},
+  'Mid-size SUV': {'Exterior detail': 65, 'Interior detail': 95, 'Full detail': 150},
+  '3-row vehicle / large truck': {'Exterior detail': 75, 'Interior detail': 115, 'Full detail': 175},
+  'Not sure': {}
 };
 export function bookingDetails(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -18,20 +24,23 @@ export function bookingDetails(value: unknown): Record<string, unknown> | null {
   // Older open forms remain valid; new forms include a street address.
   if (d.address !== undefined && (typeof d.address !== 'string' || d.address.trim().length < 5 || d.address.length > 200 || /[\u0000-\u001f\u007f]/.test(d.address))) return null;
   const address = typeof d.address === 'string' ? {address: d.address.trim(), city: 'The Woodlands', state: 'TX'} : {};
+  if (d.vehicleTier !== undefined && (typeof d.vehicleTier !== 'string' || !Object.hasOwn(vehiclePrices, d.vehicleTier))) return null;
+  const tier = typeof d.vehicleTier === 'string' ? {vehicleTier: d.vehicleTier} : {};
   // Only explicitly supported customer fields are stored.
-  return {...Object.fromEntries(Object.keys(limits).map(key=>[key,(d[key] as string).trim()])),...address,consent:true,schemaVersion:d.address === undefined ? 2 : 3};
+  return {...Object.fromEntries(Object.keys(limits).map(key=>[key,(d[key] as string).trim()])),...address,...tier,consent:true,schemaVersion:d.address === undefined ? 2 : 3};
 }
 export function notificationText(d:Record<string,unknown>) {
   const p=packages[d.service as string];
+  const price = Object.hasOwn(vehiclePrices, String(d.vehicleTier)) ? vehiclePrices[String(d.vehicleTier)][String(d.service)] : undefined;
   const text = (value: unknown) => String(value).replace(/\s+/g, ' ').trim()
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return [
     '<b>SC Detailing Request</b>',
     '<b>Name:</b> ' + text(d.name),
     '<b>Phone:</b> ' + text(d.phone),
-    '<b>Vehicle:</b> ' + text(d.vehicle),
+    '<b>Vehicle:</b> ' + text(d.vehicle) + (d.vehicleTier ? ' (' + text(d.vehicleTier) + ')' : ''),
     ...(d.address ? ['<b>Address:</b> ' + text(d.address) + ', The Woodlands, TX'] : []),
-    '<b>Package:</b> $' + p.price + ' ' + p.label,
+    '<b>Package:</b> ' + (price ? '$' + price + ' ' : '') + p.label + (price ? '' : ' (price to confirm)'),
     '<b>Preferred time:</b> ' + text(d.preferredTime),
     '<b>Cleaning needs:</b> ' + text(d.needs || 'None added')
   ].join('\n');

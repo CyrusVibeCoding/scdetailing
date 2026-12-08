@@ -17,14 +17,25 @@ let requestId = null;
 let submittedDetails = null;
 let discussedService = null;
 const packages = {
-  'Interior detail': 'Interior detail · $40',
-  'Exterior detail': 'Exterior detail · $35',
-  'Full detail': 'Interior + exterior combo · $55',
-  'Premium detail': 'Premium detail · $75'
+  'Interior detail': 'Interior detail',
+  'Exterior detail': 'Exterior detail',
+  'Full detail': 'Interior + exterior combo',
+  'Premium detail': 'Premium detail · by quote'
 };
+const vehiclePrices = {
+  'Sedan / coupe': {'Exterior detail': 55, 'Interior detail': 85, 'Full detail': 130},
+  'Mid-size SUV': {'Exterior detail': 65, 'Interior detail': 95, 'Full detail': 150},
+  '3-row vehicle / large truck': {'Exterior detail': 75, 'Interior detail': 115, 'Full detail': 175},
+  'Not sure': {}
+};
+function packageLabel(service) {
+  const price = vehiclePrices[draft.vehicleTier]?.[service];
+  return price ? packages[service] + ' · $' + price : packages[service];
+}
 const fields = [
   ['name', 'Name', 'What name should our team use?', 80],
   ['vehicle', 'Vehicle', 'What is your car’s year, make and model?', 120],
+  ['vehicleTier', 'Vehicle size', 'Which vehicle size fits best?', 40],
   ['service', 'Package', 'Which detail would you like?', 40],
   ['preferredTime', 'Preferred time', 'What day and time would work for you? Our team will check availability before confirming an appointment.', 160],
   ['needs', 'Cleaning needs', 'Anything specific you’d like us to clean or pay attention to?', 600],
@@ -99,7 +110,7 @@ function askNext() {
 function askField(key) {
   const [, label, prompt, limit] = fields.find(([name]) => name === key);
   field = key;
-  $('#message-form').hidden = key === 'service';
+  $('#message-form').hidden = key === 'service' || key === 'vehicleTier';
   input.disabled = false;
   $('#message-form button').disabled = false;
   input.value = '';
@@ -109,10 +120,11 @@ function askField(key) {
   input.setAttribute('aria-label', label);
   bubble(prompt);
   const options = key === 'service'
-    ? Object.entries(packages).map(([service, label]) => [label, () => submit(service)])
+    ? Object.keys(packages).map(service => [packageLabel(service), () => submit(service)])
+    : key === 'vehicleTier' ? Object.keys(vehiclePrices).map(tier => [tier, () => submit(tier)])
     : key === 'needs' ? [['Nothing else', () => submit('None added')]] : [];
   choices([...options, ['Ask a service question', () => { editing = false; showAI(); }]]);
-  if (key === 'service') {
+  if (key === 'service' || key === 'vehicleTier') {
     input.blur();
     quick.querySelector('button')?.focus({ preventScroll: true });
   } else input.focus({ preventScroll: true });
@@ -143,7 +155,7 @@ function reviewRequest() {
   $('#message-form').hidden = true;
   input.disabled = true;
   $('#message-form button').disabled = true;
-  const summary = fields.map(([key, label]) => label + '\n' + (key === 'service' ? packages[draft[key]] : draft[key])).join('\n\n');
+  const summary = fields.map(([key, label]) => label + '\n' + (key === 'service' ? packageLabel(draft[key]) : draft[key])).join('\n\n');
   bubble('Please check your details.\n\n' + summary + '\n\nBy choosing “Confirm and send”, you confirm these details and agree that SC Detailing may text or call about this request. We’ll send the details privately to our team on Telegram. The team will check availability before confirming an appointment.');
   choices([['Confirm and send', sendRequest], ['Edit details', editDetails]]);
   quick.querySelector('button')?.focus();
@@ -215,7 +227,7 @@ async function submit(text) {
       const interior = /\binterior\b/i.test(text);
       const exterior = /\bexterior\b/i.test(text);
       const comparing = /\b(or|versus|vs|compare|difference)\b/i.test(text);
-      const premium = /\bpremium\b|\$75\b/i.test(text);
+      const premium = /\bpremium\b/i.test(text);
       if (!comparing && premium) {
         discussedService = 'Premium detail';
       } else if (!comparing && !premium && (/\b(full\s*(detail|package|service)|combo)\b/i.test(text) || (interior && exterior && /\b(and|plus)\b|\+/i.test(text)))) {
