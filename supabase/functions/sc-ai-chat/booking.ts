@@ -1,8 +1,7 @@
 export const packages: Record<string, {label:string}> = {
   'Exterior detail': {label:'exterior detail'},
   'Interior detail': {label:'interior detail'},
-  'Full detail': {label:'interior and exterior combo'},
-  'Premium detail': {label:'premium detail'}
+  'Full detail': {label:'interior and exterior combo'}
 };
 export const vehiclePrices: Record<string, Record<string, number>> = {
   'Sedan / coupe': {'Exterior detail': 55, 'Interior detail': 85, 'Full detail': 130},
@@ -30,7 +29,7 @@ export function bookingDetails(value: unknown): Record<string, unknown> | null {
   return {...Object.fromEntries(Object.keys(limits).map(key=>[key,(d[key] as string).trim()])),...address,...tier,consent:true,schemaVersion:d.address === undefined ? 2 : 3};
 }
 export function notificationText(d:Record<string,unknown>) {
-  const p=packages[d.service as string];
+  const label = d.service === 'Premium detail' ? 'premium detail' : packages[d.service as string].label;
   const price = Object.hasOwn(vehiclePrices, String(d.vehicleTier)) ? vehiclePrices[String(d.vehicleTier)][String(d.service)] : undefined;
   const text = (value: unknown) => String(value).replace(/\s+/g, ' ').trim()
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -40,7 +39,7 @@ export function notificationText(d:Record<string,unknown>) {
     '<b>Phone:</b> ' + text(d.phone),
     '<b>Vehicle:</b> ' + text(d.vehicle) + (d.vehicleTier ? ' (' + text(d.vehicleTier) + ')' : ''),
     ...(d.address ? ['<b>Address:</b> ' + text(d.address) + ', The Woodlands, TX'] : []),
-    '<b>Package:</b> ' + (price ? '$' + price + ' ' : '') + p.label + (price ? '' : ' (price to confirm)'),
+    '<b>Package:</b> ' + (price ? '$' + price + ' ' : '') + label + (price ? '' : ' (price to confirm)'),
     '<b>Preferred time:</b> ' + text(d.preferredTime),
     '<b>Cleaning needs:</b> ' + text(d.needs || 'None added')
   ].join('\n');

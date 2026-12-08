@@ -28,8 +28,7 @@ test('alert contains only the requested seven lines and escapes customer values'
   const largeVehicle = bookingDetails({...details,vehicleTier:'3-row vehicle / large truck'});
   assert.match(notificationText(largeVehicle), /<b>Package:<\/b> \$175 interior and exterior combo/);
   assert.equal(bookingDetails({...details,vehicleTier:'Invalid tier'}),null);
-  const premium = bookingDetails({...details,service:'Premium detail'});
-  assert.match(notificationText(premium),/<b>Package:<\/b> premium detail \(price to confirm\)/);
+  assert.equal(bookingDetails({...details,service:'Premium detail'}),null);
   assert.match(text,/<b>Phone:<\/b> 202-555-0147/);
   assert.doesNotMatch(text,/follow-up|consent|availability|fictional-reference/i);
 });
